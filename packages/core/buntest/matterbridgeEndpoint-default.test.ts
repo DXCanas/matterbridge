@@ -65,7 +65,11 @@ import {
   PumpConfigurationAndControl,
   RelativeHumidityMeasurement,
   ResourceMonitoring,
+  RvcCleanMode,
+  RvcOperationalState,
+  RvcRunMode,
   ScenesManagement,
+  ServiceArea,
   SmokeCoAlarm,
   SoilMeasurement,
   Switch,
@@ -209,6 +213,10 @@ describe('Matterbridge ' + NAME, () => {
     expect(getBehaviourTypeFromClusterServerId(ActivatedCarbonFilterMonitoring.id)?.id).toBe('activatedCarbonFilterMonitoring');
     expect(getBehaviourTypeFromClusterServerId(WaterTankLevelMonitoring.id)?.id).toBe('waterTankLevelMonitoring');
     expect(getBehaviourTypeFromClusterServerId(TemperatureAlarm.id)?.id).toBe('temperatureAlarm');
+    expect(getBehaviourTypeFromClusterServerId(RvcRunMode.id)?.id).toBe('rvcRunMode');
+    expect(getBehaviourTypeFromClusterServerId(RvcCleanMode.id)?.id).toBe('rvcCleanMode');
+    expect(getBehaviourTypeFromClusterServerId(RvcOperationalState.id)?.id).toBe('rvcOperationalState');
+    expect(getBehaviourTypeFromClusterServerId(ServiceArea.id)?.id).toBe('serviceArea');
   });
 
   test('getBehaviourTypesFromClusterClientIds', () => {

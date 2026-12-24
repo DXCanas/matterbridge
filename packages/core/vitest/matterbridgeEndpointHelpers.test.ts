@@ -21,6 +21,10 @@ import { ClosureControl } from '@matter/types/clusters/closure-control';
 import { DoorLock } from '@matter/types/clusters/door-lock';
 import { FlowMeasurement } from '@matter/types/clusters/flow-measurement';
 import { PowerSource } from '@matter/types/clusters/power-source';
+import { RvcCleanMode } from '@matter/types/clusters/rvc-clean-mode';
+import { RvcOperationalState } from '@matter/types/clusters/rvc-operational-state';
+import { RvcRunMode } from '@matter/types/clusters/rvc-run-mode';
+import { ServiceArea } from '@matter/types/clusters/service-area';
 import { TemperatureMeasurement } from '@matter/types/clusters/temperature-measurement';
 import { WindowCovering } from '@matter/types/clusters/window-covering';
 import { type ClusterId, VendorId } from '@matter/types/datatype';
@@ -41,7 +45,7 @@ import { db, er, hk, or, wr } from 'node-ansi-logger';
 import { MatterbridgeBindingServer } from '../src/behaviors/bindingServer.js';
 import { MatterbridgeDoorLockServer } from '../src/behaviors/doorLockServer.js';
 import { MatterbridgeLiftTiltWindowCoveringServer, MatterbridgeLiftWindowCoveringServer, MatterbridgeTiltWindowCoveringServer } from '../src/behaviors/windowCoveringServer.js';
-import { bridgedNode, closureController, doorLock, irrigationSystem, temperatureSensor, waterValve, windowCovering } from '../src/matterbridgeDeviceTypes.js';
+import { bridgedNode, closureController, doorLock, irrigationSystem, roboticVacuumCleaner, temperatureSensor, waterValve, windowCovering } from '../src/matterbridgeDeviceTypes.js';
 import { MatterbridgeEndpoint } from '../src/matterbridgeEndpoint.js';
 import {
   getApparentElectricalPowerMeasurementClusterServer,
@@ -288,6 +292,70 @@ describe('Options helpers', () => {
 
     // addClusterServers installs the lift-only server, so the cluster id lookup must return the same behavior type
     expect(getBehaviourTypeFromClusterServerId(WindowCovering.id)).toBe(MatterbridgeLiftWindowCoveringServer);
+  });
+
+  test('getBehaviourTypeFromClusterServerId returns working servers for a robotic vacuum cleaner built by cluster id', async () => {
+    device = new MatterbridgeEndpoint(roboticVacuumCleaner, { id: 'RvcByClusterId' });
+    const clusterOptions: [ClusterId, Record<string, unknown>][] = [
+      [
+        RvcRunMode.id,
+        {
+          supportedModes: [
+            { label: 'Idle', mode: 1, modeTags: [{ value: RvcRunMode.ModeTag.Idle }] },
+            { label: 'Cleaning', mode: 2, modeTags: [{ value: RvcRunMode.ModeTag.Cleaning }] },
+          ],
+          currentMode: 1,
+        },
+      ],
+      [
+        RvcCleanMode.id,
+        {
+          supportedModes: [
+            { label: 'Vacuum', mode: 1, modeTags: [{ value: RvcCleanMode.ModeTag.Vacuum }] },
+            { label: 'Mop', mode: 2, modeTags: [{ value: RvcCleanMode.ModeTag.Mop }] },
+          ],
+          currentMode: 1,
+        },
+      ],
+      [
+        RvcOperationalState.id,
+        {
+          phaseList: null,
+          currentPhase: null,
+          operationalStateList: [
+            { operationalStateId: RvcOperationalState.OperationalState.Stopped },
+            { operationalStateId: RvcOperationalState.OperationalState.Running },
+            { operationalStateId: RvcOperationalState.OperationalState.Paused },
+            { operationalStateId: RvcOperationalState.OperationalState.Error },
+          ],
+          operationalState: RvcOperationalState.OperationalState.Stopped,
+          operationalError: { errorStateId: RvcOperationalState.ErrorState.NoError },
+        },
+      ],
+      [
+        ServiceArea.id,
+        { supportedAreas: [{ areaId: 1, mapId: null, areaInfo: { locationInfo: { locationName: 'Kitchen', floorNumber: 0, areaType: null }, landmarkInfo: null } }] },
+      ],
+    ];
+    // Add each cluster as a plugin that only knows the cluster ids does.
+    for (const [clusterId, options] of clusterOptions) {
+      const behavior = getBehaviourTypeFromClusterServerId(clusterId);
+      if (behavior) device.behaviors.require(behavior, options);
+    }
+    device.addRequiredClusters();
+    expect(clusterOptions.filter(([clusterId]) => !device.hasClusterServer(clusterId)).map(([clusterId]) => clusterId)).toEqual([]);
+    await addBridgedDevice(aggregator, device);
+
+    // The commands reach the Matterbridge servers.
+    expect(await invokeBehaviorCommand(device, RvcCleanMode, 'changeToMode', { newMode: 2 })).toBe(true);
+    expect(device.getAttribute(RvcCleanMode, 'currentMode')).toBe(2);
+    expect(await invokeBehaviorCommand(device, ServiceArea, 'selectAreas', { newAreas: [1] })).toBe(true);
+    expect(device.getAttribute(ServiceArea, 'selectedAreas')).toEqual([1]);
+    expect(await invokeBehaviorCommand(device, RvcRunMode, 'changeToMode', { newMode: 2 })).toBe(true);
+    expect(device.getAttribute(RvcRunMode, 'currentMode')).toBe(2);
+    expect(device.getAttribute(RvcOperationalState, 'operationalState')).toBe(RvcOperationalState.OperationalState.Running);
+    expect(await invokeBehaviorCommand(device, RvcOperationalState, 'pause')).toBe(true);
+    expect(device.getAttribute(RvcOperationalState, 'operationalState')).toBe(RvcOperationalState.OperationalState.Paused);
   });
 
   test('getSemtag helper', () => {

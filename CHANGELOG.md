@@ -47,6 +47,7 @@ If you like this project and find it useful, please consider giving it a star on
 - [camera]: Add optional `storage` option (default `false`) to `CameraOptions` and `CameraAvStreamManagementClusterOptions` (`LocalStorage` / `STOR`, with `LocalVideoRecordingEnabled: true` and `LocalSnapshotRecordingEnabled: true`), enabled on demo endpoint 1601.
 - [core]: Add the optional `unmounted` parameter to `createDefaultSmokeCOAlarmClusterServer()`, exposing the `Unmounted` attribute, enabled on demo endpoint 709.
 - [chip-test]: Really unmount endpoint 709 in `TC_SMOKECO_2_7` through the `SetUnmounted` app-pipe command.
+- [core]: Return the `RvcRunMode`, `RvcCleanMode`, `RvcOperationalState` and `ServiceArea` servers from `getBehaviourTypeFromClusterServerId()`. The three RVC servers move from `devices` to `behaviors` and are still exported from `matterbridge/devices`.
 
 ### Changed
 

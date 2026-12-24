@@ -135,7 +135,11 @@ import { PressureMeasurement } from '@matter/types/clusters/pressure-measurement
 import { PumpConfigurationAndControl } from '@matter/types/clusters/pump-configuration-and-control';
 import { RadonConcentrationMeasurement } from '@matter/types/clusters/radon-concentration-measurement';
 import { RelativeHumidityMeasurement } from '@matter/types/clusters/relative-humidity-measurement';
+import { RvcCleanMode } from '@matter/types/clusters/rvc-clean-mode';
+import { RvcOperationalState } from '@matter/types/clusters/rvc-operational-state';
+import { RvcRunMode } from '@matter/types/clusters/rvc-run-mode';
 import { ScenesManagement } from '@matter/types/clusters/scenes-management';
+import { ServiceArea } from '@matter/types/clusters/service-area';
 import { SmokeCoAlarm } from '@matter/types/clusters/smoke-co-alarm';
 import { SoilMeasurement } from '@matter/types/clusters/soil-measurement';
 import { Switch } from '@matter/types/clusters/switch';
@@ -174,6 +178,10 @@ import { MatterbridgeOnOffServer } from './behaviors/onOffServer.js';
 import { MatterbridgeOperationalStateServer } from './behaviors/operationalStateServer.js';
 import { MatterbridgePowerSourceServer } from './behaviors/powerSourceServer.js';
 import { MatterbridgePumpConfigurationAndControlServer } from './behaviors/pumpConfigurationAndControlServer.js';
+import { MatterbridgeRvcCleanModeServer } from './behaviors/rvcCleanModeServer.js';
+import { MatterbridgeRvcOperationalStateServer } from './behaviors/rvcOperationalStateServer.js';
+import { MatterbridgeRvcRunModeServer } from './behaviors/rvcRunModeServer.js';
+import { MatterbridgeServiceAreaServer } from './behaviors/serviceAreaServer.js';
 import { MatterbridgeSmokeCoAlarmServer } from './behaviors/smokeCoAlarmServer.js';
 import { MatterbridgeTemperatureAlarmServer } from './behaviors/temperatureAlarmServer.js';
 import { MatterbridgeThermostatServer } from './behaviors/thermostatServer.js';
@@ -457,6 +465,7 @@ export function getBehaviourTypesFromClusterClientIds(clusterClientList: Cluster
  * - Device-type chapters 4-9 are the primary scope covered by these helper mappings
  * - Device-type chapters 10-16 are primarily covered through single-class device implementations
  *   (`matterbridge/devices`).
+ * - The robotic vacuum cleaner clusters (chapter 12) are mapped here, but addRequiredClusterServers() does not create them.
  */
 export function getBehaviourTypeFromClusterServerId(clusterId: ClusterId): Behavior.Type | undefined {
   // Map ClusterId to Server Behavior.Type
@@ -512,6 +521,11 @@ export function getBehaviourTypeFromClusterServerId(clusterId: ClusterId): Behav
   if (clusterId === TotalVolatileOrganicCompoundsConcentrationMeasurement.id) return TotalVolatileOrganicCompoundsConcentrationMeasurementServer.with('NumericMeasurement');
   if (clusterId === DeviceEnergyManagement.id) return MatterbridgeDeviceEnergyManagementServer.with('PowerForecastReporting');
   if (clusterId === DeviceEnergyManagementMode.id) return MatterbridgeDeviceEnergyManagementModeServer;
+  if (clusterId === RvcRunMode.id) return MatterbridgeRvcRunModeServer;
+  if (clusterId === RvcCleanMode.id) return MatterbridgeRvcCleanModeServer;
+  if (clusterId === RvcOperationalState.id) return MatterbridgeRvcOperationalStateServer;
+  // The features RoboticVacuumCleaner uses by default.
+  if (clusterId === ServiceArea.id) return MatterbridgeServiceAreaServer.with(ServiceArea.Feature.Maps);
   // TODO: Add server mappings for ClosureControl, ClosureDimension, and EnergyPreference.
   return undefined;
 }
